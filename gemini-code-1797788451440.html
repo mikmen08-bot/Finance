@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FinPulse" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>FinPulse — Personal Finance Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #131927;
+      --surface-2: #1b2336;
+      --border: #253049;
+      --text: #f3f6fc;
+      --muted: #93a1be;
+      --accent: #4f8cff;
+      --accent-soft: rgba(79, 140, 255, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --safe-top: env(safe-area-inset-top, 12px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(78px + var(--safe-bottom));
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #4f8cff, #7c3aed);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+    }
+    .brand h1 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .icon-btn:active {
+      background: var(--surface-2);
+    }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat-val {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+    .stat-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .hero-amount {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.8px;
+      margin: 4px 0 8px;
+    }
+    .progress-track {
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+    .progress-fill.over {
+      background: var(--red);
+    }
+    .progress-fill.good {
+      background: var(--green);
+    }
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge.green { background: var(--green-soft); color: var(--green); }
+    .badge.red { background: var(--red-soft); color: var(--red); }
+
+    /* Transaction List */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tx-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid rgba(255,255,255,0.04);
+      border-radius: 13px;
+    }
+    .tx-left {
+      min-width: 0;
+      padding-right: 10px;
+    }
+    .tx-merchant {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tx-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .tx-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .tx-amount {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .tx-amount.credit {
+      color: var(--green);
+    }
+    .tx-delete {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+      margin-top: 3px;
+    }
+
+    /* Forms & Buttons */
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-family: inherit;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+    .btn {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:active {
+      opacity: 0.9;
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Budget Category Row */
+    .cat-row {
+      margin-bottom: 12px;
+    }
+    .cat-row:last-child {
+      margin-bottom: 0;
+    }
+    .cat-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .cat-input-wrap input {
+      margin-bottom: 0;
+      padding: 7px 10px;
+      font-size: 13px;
+      width: 100px;
+    }
+
+    /* Tabs */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(19, 25, 39, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px calc(8px + var(--safe-bottom));
+      z-index: 50;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 12px;
+      cursor: pointer;
+    }
+    .nav-btn span.icon {
+      font-size: 18px;
+    }
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      width: 100%;
+      max-width: 540px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px 18px calc(20px + var(--safe-bottom));
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    .chart-wrap {
+      position: relative;
+      height: 220px;
+      width: 100%;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast">Saved</div>
+
+  <div class="app">
+    <!-- Top Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">F</div>
+        <div>
+          <h1>FinPulse</h1>
+          <span id="headerMonthLabel">Personal Budget & Alerts</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="syncNowBtn" title="Sync from Google Sheet">↻</button>
+        <button class="icon-btn" id="openSettingsBtn" title="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>Monthly Spend</span>
+          <span id="paceBadge" class="badge green">On Pace</span>
+        </div>
+        <div class="hero-amount" id="monthSpentVal">$0.00</div>
+        <div class="progress-track">
+          <div id="monthProgressFill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div class="row-between">
+          <span style="color: var(--muted);" id="monthRemainingLabel">$0.00 remaining</span>
+          <span style="font-weight: 600;" id="monthBudgetLabel">of $0.00</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="stat-card">
+          <div class="stat-label">Spent Today</div>
+          <div class="stat-val" id="todaySpentVal">$0.00</div>
+          <div class="stat-sub" id="todayRemainingSub">$0.00 left today</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Daily Budget</div>
+          <div class="stat-val" id="dailyBudgetVal">$0.00</div>
+          <div class="stat-sub" id="daysLeftSub">0 days left in month</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Recent Transactions</span>
+          <span id="txCountBadge" class="badge">0</span>
+        </div>
+        <div id="recentTxList" class="tx-list"></div>
+      </div>
+    </section>
+
+    <!-- ALERTS & ADD TAB -->
+    <section id="tab-alerts" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Paste Bank Email / SMS Alert</span>
+          <span class="badge">Auto-Parse</span>
+        </div>
+        <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 10px;">
+          Paste an alert from Amex, Rogers Bank, Wealthsimple, or another bank to extract the amount, merchant, institution, and category automatically.
+        </p>
+        <textarea id="alertInput" placeholder="e.g. You spent $18.45 at CHIPOTLE on your Rogers Red Mastercard..."></textarea>
+        <button class="btn" id="parseAlertBtn">Extract & Add Transaction</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Manual Entry</span></div>
+        <div class="grid-2" style="margin-bottom: 0;">
+          <div>
+            <label for="manMerchant">Merchant</label>
+            <input id="manMerchant" type="text" placeholder="Tim Hortons" />
+          </div>
+          <div>
+            <label for="manAmount">Amount ($)</label>
+            <input id="manAmount" type="number" step="0.01" placeholder="12.50" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom: 0;">
+          <div>
+            <label for="manCategory">Category</label>
+            <select id="manCategory"></select>
+          </div>
+          <div>
+            <label for="manInstitution">Institution</label>
+            <input id="manInstitution" type="text" placeholder="Rogers Bank" />
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom: 0;">
+          <div>
+            <label for="manDate">Date</label>
+            <input id="manDate" type="date" />
+          </div>
+          <div>
+            <label for="manType">Type</label>
+            <select id="manType">
+              <option value="Purchase">Purchase</option>
+              <option value="Refund/Credit">Refund/Credit</option>
+              <option value="Deposit">Deposit</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-secondary" id="addManualBtn">Add Transaction</button>
+      </div>
+    </section>
+
+    <!-- BUDGET TAB -->
+    <section id="tab-budget" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>Total Monthly Budget</span></div>
+        <div style="display: flex; gap: 10px;">
+          <input id="monthlyBudgetInput" type="number" step="10" style="margin-bottom: 0;" />
+          <button class="btn" id="saveMonthlyBudgetBtn" style="width: auto; padding: 0 20px;">Save</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Category Limits</span></div>
+        <div id="categoryBudgetsContainer"></div>
+      </div>
+    </section>
+
+    <!-- INSIGHTS TAB -->
+    <section id="tab-insights" class="tab-panel">
+      <div class="card">
+        <div class="card-title"><span>Spending by Category</span></div>
+        <div class="chart-wrap">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Last 7 Days Trend</span></div>
+        <div class="chart-wrap">
+          <canvas id="dailyChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Spending by Institution</span></div>
+        <div id="institutionBreakdown"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 style="font-size: 18px;">Settings & Sync</h2>
+        <button class="icon-btn" id="closeSettingsBtn">✕</button>
+      </div>
+
+      <div class="card" style="background: var(--surface-2);">
+        <div class="card-title"><span>Google Apps Script Sync</span></div>
+        <p style="font-size: 12px; color: var(--muted); margin-bottom: 10px;">
+          Paste your deployed Google Apps Script Web App URL here. It stays strictly on your phone inside <code>localStorage</code> and never gets uploaded to GitHub.
+        </p>
+        <label for="syncUrlInput">Web App URL</label>
+        <input id="syncUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        <div class="btn-row">
+          <button class="btn" id="saveSyncUrlBtn">Save URL</button>
+          <button class="btn btn-secondary" id="modalSyncBtn">Sync Now</button>
+        </div>
+        <p id="lastSyncText" style="font-size: 11px; color: var(--muted); margin-top: 8px;">Not synced yet</p>
+      </div>
+
+      <div class="card" style="background: var(--surface-2);">
+        <div class="card-title"><span>Backup & Restore</span></div>
+        <div class="btn-row" style="margin-bottom: 10px;">
+          <button class="btn btn-secondary" id="exportJsonBtn">Export JSON</button>
+          <label class="btn btn-secondary" style="text-align: center; margin-bottom: 0; display: grid; place-items: center;">
+            Import JSON
+            <input id="importJsonInput" type="file" accept=".json" style="display: none;" />
+          </label>
+        </div>
+        <button class="btn btn-danger" id="clearDataBtn">Clear All Local Transactions</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="overview">
+      <span class="icon">🏠</span>Overview
+    </button>
+    <button class="nav-btn" data-tab="alerts">
+      <span class="icon">📩</span>Add / Alerts
+    </button>
+    <button class="nav-btn" data-tab="budget">
+      <span class="icon">🎯</span>Budget
+    </button>
+    <button class="nav-btn" data-tab="insights">
+      <span class="icon">📊</span>Insights
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'finpulse_v1_data';
+    const SYNC_URL_KEY = 'finpulse_sync_url';
+    const LAST_SYNC_KEY = 'finpulse_last_sync';
+
+    const CATEGORIES = [
+      'Dining',
+      'Groceries',
+      'Transport & Auto',
+      'Subscriptions & Tech',
+      'Fitness & Health',
+      'Shopping & Gear',
+      'Housing & Bills',
+      'Uncategorized'
+    ];
+
+    const DEFAULT_STATE = {
+      monthlyBudget: 2000,
+      categoryBudgets: {
+        'Dining': 300,
+        'Groceries': 400,
+        'Transport & Auto': 250,
+        'Subscriptions & Tech': 120,
+        'Fitness & Health': 150,
+        'Shopping & Gear': 200,
+        'Housing & Bills': 500,
+        'Uncategorized': 80
+      },
+      transactions: []
+    };
+
+    let state = loadState();
+    let categoryChartInstance = null;
+    let dailyChartInstance = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          monthlyBudget: Number(parsed.monthlyBudget) || DEFAULT_STATE.monthlyBudget,
+          categoryBudgets: { ...DEFAULT_STATE.categoryBudgets, ...(parsed.categoryBudgets || {}) },
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function fmt(n) {
+      return '$' + Number(n || 0).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function isSameMonth(dateStr, refDate = new Date()) {
+      const d = new Date(dateStr);
+      if (isNaN(d)) return false;
+      return d.getFullYear() === refDate.getFullYear() && d.getMonth() === refDate.getMonth();
+    }
+
+    function isSameDay(dateStr, refDate = new Date()) {
+      const d = new Date(dateStr);
+      if (isNaN(d)) return false;
+      return d.getFullYear() === refDate.getFullYear() &&
+             d.getMonth() === refDate.getMonth() &&
+             d.getDate() === refDate.getDate();
+    }
+
+    function txSignedSpend(tx) {
+      const amt = Math.abs(Number(tx.amount) || 0);
+      if (tx.type === 'Refund/Credit') return -amt;
+      if (tx.type === 'Deposit') return 0;
+      return amt;
+    }
+
+    function categorizeText(text) {
+      const lower = (text || '').toLowerCase();
+      const rules = [
+        { category: 'Dining', keywords: ['doordash', 'uber eats', 'skip', 'mcdonald', 'domino', 'chipotle', 'tim horton', 'starbucks', 'kfc', 'opa', 'restaurant', 'cafe', 'pizza', 'grill', 'dairy queen', 'coco'] },
+        { category: 'Groceries', keywords: ['costco', 'walmart', 'superstore', 'safeway', 'sobeys', 'no frills', 'save-on', 'freshco', 'grocery', 'market'] },
+        { category: 'Transport & Auto', keywords: ['uber', 'lyft', 'shell', 'esso', 'petro', 'gas', 'parking', 'hotspot', 'honk', 'hangtag', 'transit', 'insurance'] },
+        { category: 'Subscriptions & Tech', keywords: ['apple', 'google', 'openai', 'chatgpt', 'netflix', 'spotify', 'playstation', 'prime', 'steam', 'subscription', 'telus', 'rogers', 'bell'] },
+        { category: 'Fitness & Health', keywords: ['gym', 'goodlife', 'hevy', 'pharmacy', 'shoppers', 'supplement', 'protein', 'clinic'] },
+        { category: 'Shopping & Gear', keywords: ['amazon', 'sport chek', 'nike', 'adidas', 'puma', 'best buy', 'canadian tire'] },
+        { category: 'Housing & Bills', keywords: ['rent', 'chexy', 'epcor', 'utility', 'condo', 'internet', 'electric'] }
+      ];
+      for (const r of rules) {
+        if (r.keywords.some(kw => lower.includes(kw))) return r.category;
+      }
+      return 'Uncategorized';
+    }
+
+    function identifyInstitution(text) {
+      const t = (text || '').toLowerCase();
+      if (t.includes('american express') || t.includes('amex')) return 'American Express';
+      if (t.includes('rogers')) return 'Rogers Bank';
+      if (t.includes('wealthsimple')) return 'Wealthsimple';
+      if (t.includes('td')) return 'TD Bank';
+      if (t.includes('rbc')) return 'RBC';
+      if (t.includes('scotiabank') || t.includes('scotia')) return 'Scotiabank';
+      if (t.includes('bmo')) return 'BMO';
+      if (t.includes('cibc')) return 'CIBC';
+      return 'Manual';
+    }
+
+    function makeTxKey(tx) {
+      const d = new Date(tx.date);
+      const dayKey = isNaN(d) ? String(tx.date).slice(0, 10) : d.toISOString().slice(0, 10);
+      return `${dayKey}|${String(tx.merchant).trim().toLowerCase()}|${Number(tx.amount).toFixed(2)}|${tx.institution || ''}`;
+    }
+
+    // UI Renderers
+    function renderAll() {
+      const now = new Date();
+      document.getElementById('headerMonthLabel').textContent = now.toLocaleString('en-CA', { month: 'long', year: 'numeric' });
+
+      const monthTxs = state.transactions.filter(tx => isSameMonth(tx.date, now));
+      const monthSpent = monthTxs.reduce((acc, tx) => acc + txSignedSpend(tx), 0);
+      const todaySpent = state.transactions.filter(tx => isSameDay(tx.date, now)).reduce((acc, tx) => acc + txSignedSpend(tx), 0);
+
+      const totalDaysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const daysLeft = Math.max(1, totalDaysInMonth - now.getDate() + 1);
+      const remainingMonth = state.monthlyBudget - monthSpent;
+      const dailyBudget = Math.max(0, remainingMonth / daysLeft);
+      const pct = state.monthlyBudget > 0 ? Math.min(100, (monthSpent / state.monthlyBudget) * 100) : 0;
+
+      document.getElementById('monthSpentVal').textContent = fmt(monthSpent);
+      document.getElementById('monthBudgetLabel').textContent = `of ${fmt(state.monthlyBudget)}`;
+      document.getElementById('monthRemainingLabel').textContent =
+        remainingMonth >= 0 ? `${fmt(remainingMonth)} remaining` : `${fmt(Math.abs(remainingMonth))} over budget`;
+
+      const fill = document.getElementById('monthProgressFill');
+      fill.style.width = `${Math.max(0, pct)}%`;
+      fill.className = 'progress-fill ' + (monthSpent > state.monthlyBudget ? 'over' : pct > 80 ? '' : 'good');
+
+      const expectedSpend = (state.monthlyBudget / totalDaysInMonth) * now.getDate();
+      const paceBadge = document.getElementById('paceBadge');
+      if (monthSpent <= expectedSpend) {
+        paceBadge.textContent = 'On Pace';
+        paceBadge.className = 'badge green';
+      } else {
+        paceBadge.textContent = 'Ahead of Pace';
+        paceBadge.className = 'badge red';
+      }
+
+      document.getElementById('todaySpentVal').textContent = fmt(todaySpent);
+      document.getElementById('todayRemainingSub').textContent = `${fmt(Math.max(0, dailyBudget - todaySpent))} left today`;
+      document.getElementById('dailyBudgetVal').textContent = fmt(dailyBudget);
+      document.getElementById('daysLeftSub').textContent = `${daysLeft} day${daysLeft === 1 ? '' : 's'} left in month`;
+
+      renderTxList();
+      renderBudgets();
+      renderCharts();
+    }
+
+    function renderTxList() {
+      const container = document.getElementById('recentTxList');
+      const sorted = [...state.transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+      document.getElementById('txCountBadge').textContent = sorted.length;
+
+      if (!sorted.length) {
+        container.innerHTML = `<div class="empty-state">No transactions yet. Add one manually, paste a bank alert, or sync your Google Sheet.</div>`;
+        return;
+      }
+
+      container.innerHTML = sorted.slice(0, 40).map(tx => {
+        const d = new Date(tx.date);
+        const dateLabel = isNaN(d) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+        const isCredit = tx.type === 'Refund/Credit' || tx.type === 'Deposit';
+        const sign = isCredit ? '+' : '-';
+        return `
+          <div class="tx-item">
+            <div class="tx-left">
+              <div class="tx-merchant">${escapeHtml(tx.merchant)}</div>
+              <div class="tx-meta">${escapeHtml(tx.category || 'Uncategorized')} • ${escapeHtml(tx.institution || 'Manual')} • ${dateLabel}</div>
+            </div>
+            <div class="tx-right">
+              <div class="tx-amount ${isCredit ? 'credit' : ''}">${sign}${fmt(Math.abs(tx.amount))}</div>
+              <button class="tx-delete" onclick="deleteTx('${tx.id}')">Remove</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    window.deleteTx = function(id) {
+      state.transactions = state.transactions.filter(t => t.id !== id);
+      saveState();
+      renderAll();
+      showToast('Transaction removed');
+    };
+
+    function renderBudgets() {
+      document.getElementById('monthlyBudgetInput').value = state.monthlyBudget;
+      const now = new Date();
+      const monthTxs = state.transactions.filter(tx => isSameMonth(tx.date, now));
+      const catTotals = {};
+      CATEGORIES.forEach(c => catTotals[c] = 0);
+      monthTxs.forEach(tx => {
+        const c = CATEGORIES.includes(tx.category) ? tx.category : 'Uncategorized';
+        catTotals[c] += txSignedSpend(tx);
+      });
+
+      const container = document.getElementById('categoryBudgetsContainer');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const spent = Math.max(0, catTotals[cat] || 0);
+        const limit = Number(state.categoryBudgets[cat]) || 0;
+        const pct = limit > 0 ? Math.min(100, (spent / limit) * 100) : 0;
+        return `
+          <div class="cat-row">
+            <div class="row-between">
+              <span style="font-weight: 600;">${cat}</span>
+              <span style="font-size: 12px; color: var(--muted);">${fmt(spent)} / ${fmt(limit)}</span>
+            </div>
+            <div class="progress-track" style="height: 7px; margin: 6px 0;">
+              <div class="progress-fill ${spent > limit ? 'over' : 'good'}" style="width: ${pct}%;"></div>
+            </div>
+            <div class="cat-input-wrap">
+              <span style="font-size: 12px; color: var(--muted);">Limit ($)</span>
+              <input type="number" step="10" value="${limit}" onchange="updateCatBudget('${cat}', this.value)" />
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.updateCatBudget = function(cat, val) {
+      state.categoryBudgets[cat] = Math.max(0, Number(val) || 0);
+      saveState();
+      renderBudgets();
+      showToast(`${cat} budget updated`);
+    };
+
+    function renderCharts() {
+      const now = new Date();
+      const monthTxs = state.transactions.filter(tx => isSameMonth(tx.date, now));
+
+      const catTotals = {};
+      const instTotals = {};
+      monthTxs.forEach(tx => {
+        const spend = txSignedSpend(tx);
+        if (spend <= 0) return;
+        const cat = tx.category || 'Uncategorized';
+        const inst = tx.institution || 'Other';
+        catTotals[cat] = (catTotals[cat] || 0) + spend;
+        instTotals[inst] = (instTotals[inst] || 0) + spend;
+      });
+
+      // Category Doughnut
+      const catCtx = document.getElementById('categoryChart');
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      const catLabels = Object.keys(catTotals);
+      categoryChartInstance = new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['No Spend'],
+          datasets: [{
+            data: catLabels.length ? Object.values(catTotals) : [1],
+            backgroundColor: catLabels.length
+              ? ['#4f8cff', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#f97316', '#64748b']
+              : ['#253049'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { color: '#93a1be', font: { size: 11 } } }
+          }
+        }
+      });
+
+      // Last 7 Days Bar
+      const dayLabels = [];
+      const dayValues = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(now.getDate() - i);
+        dayLabels.push(d.toLocaleDateString('en-CA', { weekday: 'short' }));
+        const total = state.transactions
+          .filter(tx => isSameDay(tx.date, d))
+          .reduce((acc, tx) => acc + Math.max(0, txSignedSpend(tx)), 0);
+        dayValues.push(total);
+      }
+
+      const dayCtx = document.getElementById('dailyChart');
+      if (dailyChartInstance) dailyChartInstance.destroy();
+      dailyChartInstance = new Chart(dayCtx, {
+        type: 'bar',
+        data: {
+          labels: dayLabels,
+          datasets: [{
+            label: 'Spend',
+            data: dayValues,
+            backgroundColor: '#4f8cff',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#93a1be' }, grid: { display: false } },
+            y: { ticks: { color: '#93a1be', callback: v => '$' + v }, grid: { color: 'rgba(255,255,255,0.06)' } }
+          }
+        }
+      });
+
+      // Institution breakdown
+      const instEl = document.getElementById('institutionBreakdown');
+      const instKeys = Object.keys(instTotals).sort((a, b) => instTotals[b] - instTotals[a]);
+      if (!instKeys.length) {
+        instEl.innerHTML = `<div class="empty-state">No spending recorded this month.</div>`;
+      } else {
+        instEl.innerHTML = instKeys.map(k => `
+          <div class="row-between" style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
+            <span>${escapeHtml(k)}</span>
+            <strong>${fmt(instTotals[k])}</strong>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Google Sheet Sync
+    async function syncFromSheet(silent = false) {
+      const url = (localStorage.getItem(SYNC_URL_KEY) || '').trim();
+      if (!url) {
+        if (!silent) {
+          document.getElementById('settingsModal').classList.add('open');
+          showToast('Add your Apps Script URL first');
+        }
+        return;
+      }
+
+      try {
+        if (!silent) showToast('Syncing...');
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const rows = await res.json();
+        if (!Array.isArray(rows)) throw new Error('Invalid JSON format');
+
+        const existingKeys = new Set(state.transactions.map(makeTxKey));
+        let added = 0;
+
+        rows.forEach(r => {
+          if (!r || !r.amount) return;
+          const tx = {
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+            date: r.date || new Date().toISOString(),
+            merchant: r.merchant || 'Unknown',
+            amount: Number(r.amount) || 0,
+            category: r.category || categorizeText(r.merchant || ''),
+            institution: r.institution || r.source || 'Synced',
+            type: r.type || 'Purchase'
+          };
+          const key = makeTxKey(tx);
+          if (!existingKeys.has(key)) {
+            existingKeys.add(key);
+            state.transactions.push(tx);
+            added++;
+          }
+        });
+
+        saveState();
+        const stamp = new Date().toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        localStorage.setItem(LAST_SYNC_KEY, stamp);
+        document.getElementById('lastSyncText').textContent = `Last synced: ${stamp}`;
+        renderAll();
+        if (!silent || added > 0) showToast(`Synced (${added} new)`);
+      } catch (err) {
+        if (!silent) showToast('Sync failed — check URL & permissions');
+        console.error(err);
+      }
+    }
+
+    // Populate dropdowns & defaults
+    const manCat = document.getElementById('manCategory');
+    CATEGORIES.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      manCat.appendChild(opt);
+    });
+    document.getElementById('manDate').value = todayISO();
+    document.getElementById('syncUrlInput').value = localStorage.getItem(SYNC_URL_KEY) || '';
+    const lastSync = localStorage.getItem(LAST_SYNC_KEY);
+    if (lastSync) document.getElementById('lastSyncText').textContent = `Last synced: ${lastSync}`;
+
+    // Events
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'insights') renderCharts();
+      });
+    });
+
+    document.getElementById('parseAlertBtn').addEventListener('click', () => {
+      const text = document.getElementById('alertInput').value.trim();
+      if (!text) return showToast('Paste an alert message first');
+      const amtMatch = text.match(/\$\s?(\d+(?:,\d{3})*(?:\.\d{2}))/);
+      if (!amtMatch) return showToast('No dollar amount found');
+      const amount = parseFloat(amtMatch[1].replace(/,/g, ''));
+      const merchMatch = text.match(/(?:at|to|from)\s+([A-Za-z0-9\s&'\-\*\.]+?)(?:\s+on\s+|\s+using\s+|\s+for\s+|\.|\n|$)/i);
+      const merchant = merchMatch ? merchMatch[1].trim().slice(0, 50) : 'Bank Alert Purchase';
+      const institution = identifyInstitution(text);
+      const category = categorizeText(merchant + ' ' + text);
+      const type = /refund|credit/i.test(text) ? 'Refund/Credit' : /deposit|received/i.test(text) ? 'Deposit' : 'Purchase';
+
+      state.transactions.push({
+        id: String(Date.now()),
+        date: new Date().toISOString(),
+        merchant,
+        amount,
+        category,
+        institution,
+        type
+      });
+      saveState();
+      document.getElementById('alertInput').value = '';
+      renderAll();
+      showToast(`Added ${fmt(amount)} at ${merchant}`);
+    });
+
+    document.getElementById('addManualBtn').addEventListener('click', () => {
+      const merchant = document.getElementById('manMerchant').value.trim();
+      const amount = parseFloat(document.getElementById('manAmount').value);
+      const category = document.getElementById('manCategory').value;
+      const institution = document.getElementById('manInstitution').value.trim() || 'Manual';
+      const dateVal = document.getElementById('manDate').value || todayISO();
+      const type = document.getElementById('manType').value;
+
+      if (!merchant || isNaN(amount) || amount <= 0) {
+        return showToast('Enter a valid merchant & amount');
+      }
+
+      state.transactions.push({
+        id: String(Date.now()),
+        date: new Date(dateVal + 'T12:00:00').toISOString(),
+        merchant,
+        amount,
+        category,
+        institution,
+        type
+      });
+      saveState();
+      document.getElementById('manMerchant').value = '';
+      document.getElementById('manAmount').value = '';
+      renderAll();
+      showToast('Transaction added');
+    });
+
+    document.getElementById('saveMonthlyBudgetBtn').addEventListener('click', () => {
+      const val = parseFloat(document.getElementById('monthlyBudgetInput').value);
+      if (isNaN(val) || val <= 0) return showToast('Enter a valid budget');
+      state.monthlyBudget = val;
+      saveState();
+      renderAll();
+      showToast('Monthly budget saved');
+    });
+
+    // Settings Modal
+    const modal = document.getElementById('settingsModal');
+    document.getElementById('openSettingsBtn').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('closeSettingsBtn').addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+
+    document.getElementById('saveSyncUrlBtn').addEventListener('click', () => {
+      const url = document.getElementById('syncUrlInput').value.trim();
+      localStorage.setItem(SYNC_URL_KEY, url);
+      showToast('Sync URL saved locally');
+    });
+
+    document.getElementById('syncNowBtn').addEventListener('click', () => syncFromSheet(false));
+    document.getElementById('modalSyncBtn').addEventListener('click', () => syncFromSheet(false));
+
+    // Export / Import / Clear
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `finpulse-backup-${todayISO()}.json`;
+      a.click();
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (imported && Array.isArray(imported.transactions)) {
+            state = {
+              monthlyBudget: Number(imported.monthlyBudget) || state.monthlyBudget,
+              categoryBudgets: { ...state.categoryBudgets, ...(imported.categoryBudgets || {}) },
+              transactions: imported.transactions
+            };
+            saveState();
+            renderAll();
+            showToast('Backup restored');
+          } else {
+            showToast('Invalid backup file');
+          }
+        } catch {
+          showToast('Could not read JSON');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('clearDataBtn').addEventListener('click', () => {
+      if (confirm('Delete all locally stored transactions?')) {
+        state.transactions = [];
+        saveState();
+        renderAll();
+        showToast('Transactions cleared');
+      }
+    });
+
+    // Initial render & silent sync if configured
+    renderAll();
+    if (localStorage.getItem(SYNC_URL_KEY)) {
+      syncFromSheet(true);
+    }
+  </script>
+</body>
+</html>
